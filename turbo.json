@@ -1,17 +1,31 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
+  "globalEnv": [
+    "NEXT_PUBLIC_API_ORIGIN",
+    "NEXT_PUBLIC_HERO_WEBM",
+    "VITE_API_ORIGIN",
+    "VITE_WEB_ORIGIN",
+    "API_ORIGIN",
+    "SUPPORT_EMAIL",
+    "SUPPORT_PHONE"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [
-        ".next/**",
-        "!.next/cache/**",
-        "dist/**"
-      ]
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "PORT",
+        "WEB_ORIGIN",
+        "ADMIN_ORIGIN",
+        "COD_ENABLED",
+        "UPI_DETAILS",
+        "BANK_DETAILS",
+        "TRUST_PROXY_HOPS"
+      ]
     },
     "lint": {
       "dependsOn": ["^lint"]

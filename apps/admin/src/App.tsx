@@ -1,122 +1,138 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
-
-function App() {
-  const [count, setCount] = useState(0)
-
+import { lazy, Suspense, useState } from 'react'
+import { QueryClientProvider, useMutation } from '@tanstack/react-query'
+import { useForm } from 'react-hook-form'
+import {
+  Boxes,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  Store,
+  Tags,
+  Users,
+  Layers,
+} from 'lucide-react'
+import { Button } from '@jain/ui/button'
+import type { Profile } from '@jain/core'
+import { api, cache, useData } from './api'
+const Workspace = lazy(() => import('./Workspace'))
+const sections = {
+  Overview: LayoutDashboard,
+  Products: Package,
+  Categories: Layers,
+  Brands: Tags,
+  Inventory: Boxes,
+  Orders: ClipboardList,
+  Retailers: Store,
+  Customers: Users,
+}
+function Access() {
+  const user = useData<Profile | null>('/me')
+  const [section, set] = useState('Overview')
+  const { register, handleSubmit } = useForm<{ email: string; password: string }>()
+  const login = useMutation({
+    mutationFn: (body: { email: string; password: string }) =>
+      api<Profile>('/auth/login', 'POST', body),
+    onSuccess: (data) => {
+      cache.clear()
+      cache.setQueryData(['/me'], data)
+      location.reload()
+    },
+  })
+  const logout = async () => {
+    await api('/auth/logout', 'POST')
+    cache.clear()
+    location.reload()
+  }
+  const logo = <img src="/JE-logo.svg" alt="Jain Electronics" width="135" height="52" />
+  if (user.isPending) return <p className="p-10">Checking access…</p>
+  if (!user.data || user.data.role !== 'admin')
+    return (
+      <main className="gate">
+        <div className="stack">
+          {logo}
+          <form className="panel stack" onSubmit={handleSubmit((values) => login.mutate(values))}>
+            <h1>Admin sign in</h1>
+            {user.data ? (
+              <>
+                <p role="alert">An admin account is required.</p>
+                <Button type="button" onClick={logout}>
+                  Sign out
+                </Button>
+              </>
+            ) : (
+              <>
+                <label>
+                  Email
+                  <input
+                    autoComplete="username"
+                    type="email"
+                    {...register('email', { required: true })}
+                  />
+                </label>
+                <label>
+                  Password
+                  <input
+                    autoComplete="current-password"
+                    type="password"
+                    {...register('password', { required: true })}
+                  />
+                </label>
+                {(login.error || user.error) && (
+                  <p role="alert">{(login.error || user.error)?.message}</p>
+                )}
+                <Button disabled={login.isPending}>Sign in</Button>
+                <a
+                  href={
+                    (import.meta.env.VITE_WEB_ORIGIN ?? 'http://localhost:3000') +
+                    '/account?mode=recover'
+                  }
+                >
+                  Forgot password?
+                </a>
+              </>
+            )}
+          </form>
+        </div>
+      </main>
+    )
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+    <div className="shell">
+      <aside>
+        {logo}
+        <nav>
+          {Object.entries(sections).map(([label, Icon]) => (
+            <button
+              key={label}
+              aria-current={section === label ? 'page' : undefined}
+              onClick={() => set(label)}
+            >
+              <Icon size={18} />
+              {label}
+            </button>
+          ))}
+        </nav>
+        <button onClick={logout}>
+          <LogOut size={18} />
+          Sign out
         </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      </aside>
+      <main>
+        <header className="row justify-between">
+          <h1>{section}</h1>
+          <span>{user.data.name} · Admin</span>
+        </header>
+        <Suspense fallback="Loading…">
+          <Workspace key={section} section={section} />
+        </Suspense>
+      </main>
+    </div>
   )
 }
-
-export default App
+export default function App() {
+  return (
+    <QueryClientProvider client={cache}>
+      <Access />
+    </QueryClientProvider>
+  )
+}
