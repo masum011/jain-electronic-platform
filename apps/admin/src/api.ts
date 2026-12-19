@@ -1,6 +1,8 @@
 import { client } from '@jain/api'
 import { QueryClient, useQuery, useMutation } from '@tanstack/react-query'
-export const api = client(import.meta.env.VITE_API_ORIGIN ?? 'http://localhost:4000')
+export const api = client(
+  import.meta.env.PROD ? '' : import.meta.env.VITE_API_ORIGIN || 'http://localhost:4000',
+)
 export const cache = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 20000, refetchOnWindowFocus: false } },
 })

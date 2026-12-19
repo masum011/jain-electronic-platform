@@ -15,6 +15,7 @@ import {
 import { Button } from '@jain/ui/button'
 import type { Profile } from '@jain/core'
 import { api, cache, useData } from './api'
+import productionOrigins from '@jain/core/production'
 const Workspace = lazy(() => import('./Workspace'))
 const sections = {
   Overview: LayoutDashboard,
@@ -84,7 +85,7 @@ function Access() {
                 <Button disabled={login.isPending}>Sign in</Button>
                 <a
                   href={
-                    (import.meta.env.VITE_WEB_ORIGIN ?? 'http://localhost:3000') +
+                    (import.meta.env.VITE_WEB_ORIGIN || (import.meta.env.DEV ? 'http://localhost:3000' : productionOrigins.web)) +
                     '/account?mode=recover'
                   }
                 >

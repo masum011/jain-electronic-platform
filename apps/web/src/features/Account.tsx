@@ -137,7 +137,7 @@ function ProfileCard({ user }: { user: Profile }) {
               {user.retailers.business} · Application {user.retailers.status}
             </p>
             <label>
-              Business document (PDF, up to 5 MB)
+              Business document (PDF)
               <input
                 type="file"
                 accept="application/pdf"
