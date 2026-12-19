@@ -2,9 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
-import { appOrigins } from '@jain/core/origins'
+import { allowedAppOrigins, appOrigins } from '@jain/core/origins'
 import { app } from '../src/app.js'
-import { allowedAppOrigins } from '../src/config/origins.js'
 import { cookieNames, sessionContext } from '../src/modules/auth/service.js'
 test('admin and storefront use separate session cookies', () => {
   assert.equal(sessionContext(appOrigins.web.local), 'web')

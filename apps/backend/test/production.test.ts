@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { appOrigins, allowedAppOrigins } from '@jain/core/origins'
-import { allowedAppOrigins as backendAllowedOrigins } from '../src/config/origins.js'
 
 function validate(overrides: Record<string, string> = {}) {
   return spawnSync(
@@ -30,7 +29,6 @@ test('production uses fixed local and Vercel origins and validates server secret
     appOrigins.admin.local,
     appOrigins.admin.production,
   ])
-  assert.deepEqual(backendAllowedOrigins, allowedAppOrigins)
   assert.equal(appOrigins.api.local, 'http://localhost:4000')
   assert.equal(appOrigins.api.production, 'https://jain-electronic-platform.vercel.app')
   const valid = validate()
