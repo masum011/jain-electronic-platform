@@ -14,22 +14,22 @@
 
 Use three [Vercel projects from the same repository](https://vercel.com/docs/monorepos) and Node 24.x. Keep the existing pnpm workspace and frozen lockfile. Allow build access to workspace files outside each root so the shared packages resolve. Use the framework presets and their standard output settings. The admin output is `dist`. The backend is an [Express function](https://vercel.com/docs/frameworks/backend/express), not a static site.
 
-| Project root | Preset | Production settings | Template |
-| --- | --- | --- | --- |
-| `apps/backend` | Express | `WEB_ORIGIN`, `ADMIN_ORIGIN`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | [Backend](../apps/backend/.env.production.example) |
-| `apps/web` | Next.js | `API_ORIGIN` | [Storefront](../apps/web/.env.production.example) |
-| `apps/admin` | Vite | `VITE_API_ORIGIN`, `VITE_WEB_ORIGIN` | [Admin](../apps/admin/.env.production.example) |
+| Project root | Preset | Required environment settings |
+| --- | --- | --- |
+| `apps/backend` | Express | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` |
+| `apps/web` | Next.js | None |
+| `apps/admin` | Vite | None |
 
-1. Select the three stable production domains in Project Settings → Domains. Use HTTPS origins with no trailing slash, path or query string. Preview URLs and wildcard origins are unsuitable for the production allowlist.
-2. In each project's Settings → Environment Variables, select Production. If overriding the defaults, set the same backend origin for `API_ORIGIN` and `VITE_API_ORIGIN`. Set the same storefront origin for `WEB_ORIGIN` and `VITE_WEB_ORIGIN`. Set `ADMIN_ORIGIN` to the dashboard origin.
-3. Supply the three Supabase values only to Express. Mark the secret key sensitive in Vercel. Keep the real environment files out of Git. Hosted production uses the platform's injected settings. Leave port assignment to Vercel. Keep production mode enabled. Use separate data, credentials and origins for Preview.
+1. Add the three production domains in Project Settings → Domains. The stable Vercel origins are hard-coded in [production.json](../packages/core/production.json); localhost origins are configured in [origins.ts](../packages/core/origins.ts). Update these source values if the domains change.
+2. In the backend project's Settings → Environment Variables, select Production and set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY`. Mark the secret key sensitive. Do not put database credentials in frontend settings or source code. Frontend API routing uses the hard-coded production API origin.
+3. Keep production mode enabled and leave port assignment to Vercel. Use separate Supabase data and credentials for Preview; preview frontend origins are not on the API allowlist.
 4. Review [Supabase setup](../supabase/README.md). Confirm the Auth Site URL is https://web-gamma-three-50.vercel.app and verify the email templates, database permissions, administrator and buckets. Skip previously applied migrations.
 5. Deploy Express first and verify `/api/v1/health` and `/api/v1/ready` both return HTTP 200 JSON. Deploy the two frontend projects and repeat the health check on each frontend host. If the API returns 500, inspect the invocation in Vercel runtime logs. Check missing setting names, runtime and project root. Never paste secrets into logs or tickets.
 6. Test sign-in, sign-out, password recovery, a retailer approval and a controlled checkout in staging. Check unauthorized requests to admin and private files. Rebuild affected projects after changing [environment variables](https://vercel.com/docs/environment-variables). Keep the previous deployment available for rollback.
 
 ## How requests reach the API
 
-The [storefront](../apps/web/next.config.ts) and [admin](../apps/admin/vercel.mjs) proxy only `/api/v1/*` to Express using [external rewrites](https://vercel.com/docs/rewrites). The admin rewrite reads the Vercel project variables before Vite builds. The Next.js product page also uses `API_ORIGIN` for server rendering. Each browser session uses host-only Secure, HttpOnly cookies. The storefront and admin have separate sessions. The API allows mutations only from its two configured origins. Keep API responses private and uncached.
+The [storefront](../apps/web/next.config.ts) and [admin](../apps/admin/vercel.mjs) proxy only `/api/v1/*` to Express using [external rewrites](https://vercel.com/docs/rewrites). The Next.js product page uses the production API origin for server rendering. Each browser session uses host-only Secure, HttpOnly cookies. The storefront and admin have separate sessions. The API allows requests from the configured localhost and production storefront/admin origins. Keep API responses private and uncached.
 
 The [default Vercel Functions payload limit](https://vercel.com/docs/functions/limitations) is 4.5 MB. Express accepts up to 4 MiB per upload on Vercel and 5 MiB standalone. Use edge rate limits for aggregate traffic across function instances. The application limiter is per instance. `TRUST_PROXY_HOPS` defaults to 1 on Vercel and 0 standalone. Review this if the proxy chain changes.
 
@@ -40,7 +40,7 @@ The [default Vercel Functions payload limit](https://vercel.com/docs/functions/l
 
 ## Local verification before release
 
-For a local production rehearsal copy each template to `.env.production` in its own app, preserving existing files. Fill in the same production origins and locally authorized credentials, or inject settings from a secret manager. The frontend build uses its own environment files. Standalone Express reads only its production file at startup and gives supplied process variables precedence. `pnpm dev` keeps using the backend development `.env` and local frontend defaults.
+For local development or a production rehearsal, provide Supabase credentials to the backend using a private local `.env` or a secret manager. Public origins are fixed in source, and frontend `.env` files are not required. Standalone Express reads `apps/backend/.env` when not running on Vercel; hosted production uses the platform's injected secrets.
 
 Run from the repository root. Windows PowerShell users can use `pnpm.cmd`.
 

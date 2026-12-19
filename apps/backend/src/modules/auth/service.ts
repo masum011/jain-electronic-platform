@@ -1,5 +1,6 @@
 import type { Response } from 'express'
 import type { Session } from '@supabase/supabase-js'
+import { appContext } from '@jain/core/origins'
 import { env } from '../../config/env.js'
 import { Problem } from '../../utils/http.js'
 import { profile } from './repository.js'
@@ -8,8 +9,11 @@ const options = { httpOnly: true, secure, sameSite: 'lax' as const, path: '/' }
 
 export type SessionContext = 'web' | 'admin'
 
-export function sessionContext(origin: string | undefined): SessionContext {
-  return origin === env.ADMIN_ORIGIN ? 'admin' : 'web'
+export function sessionContext(
+  origin: string | undefined,
+  requestedContext?: string,
+): SessionContext {
+  return appContext(origin, requestedContext)
 }
 
 export function cookieNames(context: SessionContext) {

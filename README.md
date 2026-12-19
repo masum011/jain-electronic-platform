@@ -2,12 +2,12 @@
 
 One Next.js storefront, one Vite admin dashboard and one Express API backed by Supabase. The browser never receives database credentials. Use Node 24 LTS and pnpm 12.30.1 from the repository root.
 
-[Vercel production setup and environment variables](deploy/README.md)
+[Vercel production setup](deploy/README.md)
 
 ## Run locally
 
 1. Run `pnpm install --frozen-lockfile`. In Windows PowerShell with disabled script execution use `pnpm.cmd` for the same commands.
-2. Keep apps/backend/.env private. If it is missing, copy apps/backend/.env.example and fill in the project URL, publishable key and secret key. Frontend examples contain only public origins and display settings. Local defaults work without frontend environment files.
+2. Keep `apps/backend/.env` private and configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` there for local development. Public localhost and Vercel origins are configured in source; frontend `.env` files are not needed.
 3. Follow [Supabase setup](supabase/README.md) to inspect the database, verify or run ordered SQL, configure mail links and create the first administrator. **Do not replay creation scripts on the configured project when the objects already exist.**
 4. Run `pnpm dev`. Open [storefront](http://localhost:3000), [admin](http://localhost:5173) and [health](http://localhost:4000/api/v1/health). Use localhost consistently so credentialed requests and origin checks work.
 5. From the dashboard add a brand and category, then a product. Enter specifications as a JSON object of string values. Add variants with unique SKUs and INR prices, upload product images, adjust inventory with a reason, then set the product visible. Featured products appear on the homepage. Inactive parents hide their products. There are no sample sales or accounts.

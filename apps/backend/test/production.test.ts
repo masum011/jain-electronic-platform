@@ -1,6 +1,7 @@
 ﻿import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { appOrigins, allowedAppOrigins } from '@jain/core/origins'
 
 function validate(overrides: Record<string, string> = {}) {
   return spawnSync(
@@ -15,24 +16,26 @@ function validate(overrides: Record<string, string> = {}) {
         VERCEL: '1',
         VERCEL_ENV: 'production',
         TRUST_PROXY_HOPS: '1',
-        WEB_ORIGIN: 'https://shop.store.test',
-        ADMIN_ORIGIN: 'https://admin.store.test',
         ...overrides,
       },
     },
   )
 }
 
-test('production uses explicit HTTPS origins and rejects development or incomplete settings', () => {
+test('production uses fixed local and Vercel origins and validates server secrets', () => {
+  assert.deepEqual(allowedAppOrigins, [
+    appOrigins.web.local,
+    appOrigins.web.production,
+    appOrigins.admin.local,
+    appOrigins.admin.production,
+  ])
+  assert.equal(appOrigins.api.local, 'http://localhost:4000')
+  assert.equal(appOrigins.api.production, 'https://jain-electronic-platform.vercel.app')
   const valid = validate()
   assert.equal(valid.status, 0, valid.stderr)
   assert.match(valid.stdout, /production 1/)
   for (const overrides of [
     { NODE_ENV: 'development' },
-    { ADMIN_ORIGIN: 'https://shop.store.test' },
-    { WEB_ORIGIN: 'http://localhost:3000' },
-    { WEB_ORIGIN: 'https://shop.example.com' },
-    { ADMIN_ORIGIN: '' },
     { SUPABASE_SECRET_KEY: '' },
     { SUPABASE_SECRET_KEY: 'test-only-publishable-key' },
     { COD_ENABLED: 'false', UPI_DETAILS: '', BANK_DETAILS: '' },

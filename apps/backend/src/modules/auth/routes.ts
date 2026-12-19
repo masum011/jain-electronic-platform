@@ -23,7 +23,11 @@ auth.post(
   '/login',
   route(async (req, res) => {
     const { data } = await authClient().auth.signInWithPassword(login.parse(req.body))
-    return establish(res, data.session, sessionContext(req.headers.origin))
+    return establish(
+      res,
+      data.session,
+      sessionContext(req.headers.origin, req.headers['x-app-context']?.toString()),
+    )
   }),
 )
 auth.post(
@@ -38,7 +42,10 @@ auth.post(
 auth.post(
   '/refresh',
   route(async (req, res) => {
-    const context = sessionContext(req.headers.origin)
+    const context = sessionContext(
+      req.headers.origin,
+      req.headers['x-app-context']?.toString(),
+    )
     const names = cookieNames(context)
     const token = parseCookie(req.headers.cookie ?? '')[names.refresh]
     if (!token) throw new Problem(401, 'Please sign in.')
@@ -50,7 +57,10 @@ auth.post(
 auth.post(
   '/logout',
   route(async (req, res) => {
-    const context = sessionContext(req.headers.origin)
+    const context = sessionContext(
+      req.headers.origin,
+      req.headers['x-app-context']?.toString(),
+    )
     const names = cookieNames(context)
     const cookies = parseCookie(req.headers.cookie ?? '')
     clear(res, context)
@@ -92,6 +102,10 @@ auth.post(
       if (result.error)
         throw new Problem(400, 'Password change failed. Request a new recovery link.')
     }
-    return establish(res, data.session, sessionContext(req.headers.origin))
+    return establish(
+      res,
+      data.session,
+      sessionContext(req.headers.origin, req.headers['x-app-context']?.toString()),
+    )
   }),
 )

@@ -15,6 +15,6 @@ These are navigation lab results. **INP remains unmeasured.** Total blocking tim
 
 ## Repeat
 
-1. Build with NEXT_PUBLIC_API_ORIGIN set to http://127.0.0.1:4200. Start Express with WEB_ORIGIN=http://127.0.0.1:3100 and PORT=4200 using development cookies on loopback. Start the production Next build with `pnpm --filter @jain/web start --port 3100 --hostname 127.0.0.1`.
-2. Run `pnpm dlx lighthouse@13.9.0 http://127.0.0.1:3100/ --only-categories=performance,accessibility --chrome-flags="--headless" --output=json --output-path=./.turbo/mobile.json` three times, retaining each result separately. Use `--preset=desktop` for the desktop run.
-3. Confirm both API calls returned 200 in the network audit. Rebuild with deployment variables before shipping. Do not expose development origins or test ports publicly.
+1. Run Lighthouse against the deployed storefront at `https://web-gamma-three-50.vercel.app/`, using a fresh browser session and the same mobile preset.
+2. Run `pnpm dlx lighthouse@13.9.0 https://web-gamma-three-50.vercel.app/ --only-categories=performance,accessibility --chrome-flags="--headless" --output=json --output-path=./.turbo/mobile.json` three times, retaining each result separately. Use `--preset=desktop` for the desktop run.
+3. Confirm both API calls returned 200 in the network audit and repeat with representative products and approved images.

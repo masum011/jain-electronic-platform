@@ -6,7 +6,10 @@ import { cookieNames, sessionContext } from '../modules/auth/service.js'
 import { profile } from '../modules/auth/repository.js'
 export const identify: RequestHandler = async (req, res, next) => {
   const cookies = parseCookie(req.headers.cookie ?? '')
-  const context = sessionContext(req.headers.origin)
+  const context = sessionContext(
+    req.headers.origin,
+    req.headers['x-app-context']?.toString(),
+  )
   const names = cookieNames(context)
   const jwt = cookies[names.access]
   if (jwt) {

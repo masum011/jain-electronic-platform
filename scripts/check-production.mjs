@@ -2,49 +2,34 @@
 // contacting the network or printing credential values.
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseEnv } from 'node:util'
 import { once } from 'node:events'
 import productionOrigins from '../packages/core/production.json' with { type: 'json' }
+
+const allowedAppOrigins = [
+  'http://localhost:3000',
+  productionOrigins.web,
+  'http://localhost:5173',
+  productionOrigins.admin,
+]
+const appOrigins = {
+  web: { production: productionOrigins.web },
+  admin: { production: productionOrigins.admin },
+  api: { production: productionOrigins.api },
+}
 
 function check(value, message) {
   if (!value) throw Error(message)
 }
-function settings(app) {
-  const result = {}
-  for (const file of ['.env.production', '.env.production.local']) {
-    const path = join('apps', app, file)
-    if (existsSync(path)) Object.assign(result, parseEnv(readFileSync(path, 'utf8')))
-  }
-  return { ...result, ...process.env }
-}
-
-const web = settings('web')
-const dashboard = {
-  VITE_API_ORIGIN: productionOrigins.api,
-  VITE_WEB_ORIGIN: productionOrigins.web,
-  ...settings('admin'),
-}
-const api = web.API_ORIGIN || web.NEXT_PUBLIC_API_ORIGIN || productionOrigins.api
-check(api && dashboard.VITE_API_ORIGIN && dashboard.VITE_WEB_ORIGIN,
-  'Set API_ORIGIN, VITE_API_ORIGIN and VITE_WEB_ORIGIN in the frontend production settings.')
-check(api === dashboard.VITE_API_ORIGIN, 'Both frontends must use the same API origin.')
+const api = productionOrigins.api
 check(existsSync('apps/backend/dist/app.js') && existsSync('apps/web/.next/routes-manifest.json')
   && existsSync('apps/admin/dist/index.html'), 'Run pnpm build before checking production.')
 
-const privateEnv = 'apps/backend/.env.production'
-if (existsSync(privateEnv)) {
-  const mode = parseEnv(readFileSync(privateEnv, 'utf8')).NODE_ENV
-  check(!mode || mode === 'production', 'Check NODE_ENV in the backend production file.')
-}
 process.env.NODE_ENV = 'production'
-process.env.VITE_API_ORIGIN = dashboard.VITE_API_ORIGIN
-process.env.VITE_WEB_ORIGIN = dashboard.VITE_WEB_ORIGIN
 const { config } = await import('../apps/admin/vercel.mjs')
 const { env } = await import('../apps/backend/dist/config/env.js')
 check(env.NODE_ENV === 'production', 'Production mode is required.')
-check(env.WEB_ORIGIN === dashboard.VITE_WEB_ORIGIN, 'VITE_WEB_ORIGIN must match WEB_ORIGIN.')
-check(new Set([api, env.WEB_ORIGIN, env.ADMIN_ORIGIN]).size === 3,
-  'Use separate origins for the backend, storefront and dashboard.')
+check(new Set([api, appOrigins.web.production, appOrigins.admin.production]).size === 3,
+  'Use separate production origins for the backend, storefront and dashboard.')
 
 const manifest = JSON.parse(readFileSync('apps/web/.next/routes-manifest.json', 'utf8'))
 for (const rules of [manifest.rewrites.afterFiles, config.rewrites]) {
@@ -61,7 +46,7 @@ for (const folder of ['apps/web/.next/static', 'apps/admin/dist']) {
     if (!file.name.endsWith('.js')) continue
     check(!data.includes('http://localhost:4000') && !data.includes('http://localhost:3000'),
       'A production browser bundle still references a local service.')
-    if (folder === 'apps/admin/dist' && data.includes(env.WEB_ORIGIN)) recovery = true
+    if (folder === 'apps/admin/dist' && data.includes(appOrigins.web.production)) recovery = true
   }
 }
 check(recovery, 'Check the admin recovery link and rebuild.')
@@ -71,7 +56,7 @@ try {
   await once(server, 'listening')
   const base = 'http://127.0.0.1:' + server.address().port + '/api/v1'
   check((await fetch(base + '/health')).ok, 'Backend health check failed.')
-  for (const origin of [env.WEB_ORIGIN, env.ADMIN_ORIGIN, 'https://untrusted.invalid']) {
+  for (const origin of [...allowedAppOrigins, 'https://untrusted.invalid']) {
     const allowed = origin !== 'https://untrusted.invalid'
     const response = await fetch(base + '/auth/logout', { method: 'POST', headers: { origin } })
     check(response.status === (allowed ? 200 : 403), 'Unexpected backend origin policy.')
@@ -79,7 +64,7 @@ try {
       check(response.headers.get('access-control-allow-origin') === origin,
         'Incorrect CORS response.')
       const cookies = response.headers.getSetCookie()
-      check(cookies.length === 2 && cookies.every(value => value.startsWith('__Host-')
+      check(cookies.length === 4 && cookies.every(value => value.startsWith('__Host-')
         && value.includes('HttpOnly') && value.includes('Secure') && value.includes('SameSite=Lax')),
         'Unexpected production session cookie flags.')
     }

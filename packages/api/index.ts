@@ -5,7 +5,7 @@ export class ApiError extends Error {
     this.status = status
   }
 }
-export function client(origin: string) {
+export function client(origin: string, context: 'web' | 'admin' = 'web') {
   let refreshing: Promise<unknown> | undefined
   async function request<T>(
     path: string,
@@ -13,13 +13,14 @@ export function client(origin: string) {
     body?: unknown,
     retry = true,
   ): Promise<T> {
-    const file = body instanceof File
+    const headers: Record<string, string> = { 'X-App-Context': context }
+    if (body) headers['Content-Type'] = body instanceof File ? body.type : 'application/json'
     const response = await fetch(origin + '/api/v1' + path, {
       credentials: 'include',
       method,
       cache: 'no-store',
-      headers: body ? { 'Content-Type': file ? body.type : 'application/json' } : undefined,
-      body: file ? body : JSON.stringify(body),
+      headers,
+      body: body instanceof File ? body : JSON.stringify(body),
     })
     if (response.status === 401 && retry && !path.startsWith('/auth/')) {
       refreshing ??= request('/auth/refresh', 'POST', undefined, false).finally(() => {

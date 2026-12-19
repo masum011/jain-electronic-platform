@@ -2,6 +2,7 @@ import express from 'express'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
 import { ZodError } from 'zod'
+import { allowedAppOrigins } from '@jain/core/origins'
 import { env } from './config/env.js'
 import { db } from './config/supabase.js'
 import { Problem, route, current, unwrap } from './utils/http.js'
@@ -22,11 +23,7 @@ export const app = express()
 app.disable('x-powered-by')
 if (env.TRUST_PROXY_HOPS) app.set('trust proxy', env.TRUST_PROXY_HOPS)
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }))
-const allowedOrigins = new Set(
-  env.NODE_ENV === 'development'
-    ? ['http://localhost:3000', 'http://localhost:5173']
-    : [env.WEB_ORIGIN, env.ADMIN_ORIGIN],
-)
+const allowedOrigins = new Set<string>(allowedAppOrigins)
 app.use(
   (req, res, next) => {
     const origin = req.headers.origin

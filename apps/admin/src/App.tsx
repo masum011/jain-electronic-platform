@@ -85,7 +85,7 @@ function Access() {
                 <Button disabled={login.isPending}>Sign in</Button>
                 <a
                   href={
-                    (import.meta.env.VITE_WEB_ORIGIN || (import.meta.env.DEV ? 'http://localhost:3000' : productionOrigins.web)) +
+                    (import.meta.env.DEV ? 'http://localhost:3000' : productionOrigins.web) +
                     '/account?mode=recover'
                   }
                 >

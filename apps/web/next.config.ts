@@ -5,20 +5,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async rewrites() {
     if (process.env.NODE_ENV !== "production") return [];
-    const api =
-      process.env.API_ORIGIN ||
-      process.env.NEXT_PUBLIC_API_ORIGIN ||
-      (process.env.VERCEL_ENV === "preview" ? undefined : productionOrigins.api);
+    const api = productionOrigins.api;
     const url = api && URL.canParse(api) ? new URL(api) : null;
-    const loopback = !process.env.VERCEL && url?.hostname === "127.0.0.1";
-    if (
-      !url ||
-      url.origin !== api ||
-      url.hostname.endsWith(".example.com") ||
-      (url.protocol !== "https:" && !(loopback && url.protocol === "http:"))
-    ) {
-      throw new Error("Set API_ORIGIN to the backend HTTPS origin without a path or trailing slash");
-    }
+    if (!url || url.origin !== api || url.protocol !== "https:")
+      throw new Error("The production API origin must be a valid HTTPS origin");
     return [{ source: "/api/v1/:path*", destination: api + "/api/v1/:path*" }];
   },
   cacheComponents: true,
