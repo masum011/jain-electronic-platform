@@ -23,6 +23,9 @@ function check(value, message) {
 const api = productionOrigins.api
 check(existsSync('apps/backend/dist/app.js') && existsSync('apps/web/.next/routes-manifest.json')
   && existsSync('apps/admin/dist/index.html'), 'Run pnpm build before checking production.')
+const backendEntry = readFileSync('apps/backend/dist/app.js', 'utf8')
+check(!backendEntry.includes('@jain/core/origins'),
+  'Backend runtime must not depend on the TypeScript origins subpath.')
 
 process.env.NODE_ENV = 'production'
 const { config } = await import('../apps/admin/vercel.mjs')

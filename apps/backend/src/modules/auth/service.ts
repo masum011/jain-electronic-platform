@@ -1,7 +1,7 @@
 import type { Response } from 'express'
 import type { Session } from '@supabase/supabase-js'
-import { appContext } from '@jain/core/origins'
 import { env } from '../../config/env.js'
+import { appContext } from '../../config/origins.js'
 import { Problem } from '../../utils/http.js'
 import { profile } from './repository.js'
 export const secure = env.NODE_ENV === 'production'
