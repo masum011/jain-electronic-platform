@@ -6,7 +6,7 @@ import { db } from '../../config/supabase.js'
 import { current, Problem, route, unwrap } from '../../utils/http.js'
 import { admin } from '../../middlewares/auth.js'
 export const files = Router()
-const upload = raw({ type: () => true, limit: '5mb' })
+const upload = raw({ type: () => true, limit: process.env.VERCEL === '1' ? '4mb' : '5mb' })
 files.post(
   '/images/:bucket/:id',
   admin,
@@ -72,7 +72,7 @@ files.post(
       req.body.subarray(0, 5).toString() !== '%PDF-' ||
       !req.body.subarray(-1024).includes('%%EOF')
     )
-      throw new Problem(400, 'A PDF up to 5 MB is required.')
+      throw new Problem(400, 'A valid PDF is required.')
     unwrap(
       await res.locals.store.upload(res.locals.path, req.body, {
         contentType: 'application/pdf',

@@ -2,6 +2,8 @@
 
 One Next.js storefront, one Vite admin dashboard and one Express API backed by Supabase. The browser never receives database credentials. Use Node 24 LTS and pnpm 12.30.1 from the repository root.
 
+[Vercel production setup and environment variables](deploy/README.md)
+
 ## Run locally
 
 1. Run `pnpm install --frozen-lockfile`. In Windows PowerShell with disabled script execution use `pnpm.cmd` for the same commands.
@@ -20,7 +22,7 @@ One Next.js storefront, one Vite admin dashboard and one Express API backed by S
 | Checkout | Sign in, select a variant, add a delivery address, choose an enabled method and place the order. The cart supports 50 distinct variants and up to 999 units per line. The total is the sum of the listed prices, with no separate shipping or tax line. |
 | Fulfilment | Placement reserves stock. Confirmation allows dispatch. Shipping consumes the reservation and requires a tracking reference. Cancellation before shipment releases the reservation. Review stale orders manually. Reservations have no automatic expiry. |
 | Payments | COD is enabled by default. Configure manual UPI and bank instructions on Express. Verify prepayments against an independent receipt before shipping and COD only after delivery. Cancellations after verification are marked refund_due for manual reconciliation. No money is transferred by the application. |
-| Files | Admins upload images, re-encoded to WebP, and invoice PDFs. Retailers can upload their own PDF. The API limits uploads to 5 MiB. Private downloads use 60-second signed URLs. Treat third-party files as untrusted. |
+| Files | Admins upload images, re-encoded to WebP, and invoice PDFs. Retailers can upload their own PDF. Uploads are limited to 4 MiB on Vercel and 5 MiB when running standalone. Private downloads use 60-second signed URLs. Treat third-party files as untrusted. |
 | Media | The supplied identity files live in packages/ui/assets. Run `pnpm brand` to sync them. The original generated campaign poster and category illustrations are separate from sale listings. Use approved product photography for every listing. |
 
 ## Code and checks

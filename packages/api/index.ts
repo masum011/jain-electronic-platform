@@ -28,6 +28,8 @@ export function client(origin: string) {
       await refreshing
       return request<T>(path, method, body, false)
     }
+    if (response.status === 413)
+      throw new ApiError(413, 'Upload too large. Try a file of 4 MiB or less.')
     const result = await response.json().catch(() => null)
     if (!response.ok || !result?.success)
       throw new ApiError(

@@ -1,5 +1,4 @@
 // Read-only. Prints capability names only.
-import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js'
 const {
   SUPABASE_URL: url,

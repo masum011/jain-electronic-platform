@@ -8,6 +8,7 @@
   Strict-Transport-Security "max-age=31536000"
   Permissions-Policy "camera=(), microphone=(), geolocation=()"
  }
+ reverse_proxy /api/v1/* 127.0.0.1:4000
  reverse_proxy 127.0.0.1:3000
 }
 
@@ -21,7 +22,10 @@
   Strict-Transport-Security "max-age=31536000"
   Cache-Control "no-store"
  }
- try_files {path} /index.html
+ reverse_proxy /api/v1/* 127.0.0.1:4000
+ redir /account https://{$SHOP_HOST}{uri} 302
+ @pages not path /api/v1/* /account
+ try_files @pages {path} /index.html
  file_server
 }
 

@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch --import dotenv/config src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "check:cloud": "node test/cloud.mjs",
+    "check:cloud": "node --import dotenv/config test/cloud.mjs",
+    "check:production": "node --env-file-if-exists=.env.production test/cloud.mjs",
     "test": "tsx --import ./test/environment.mjs --test test/*.test.ts"
   },
   "keywords": [],

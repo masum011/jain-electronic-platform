@@ -119,3 +119,6 @@ const errors: express.ErrorRequestHandler = (error, _req, res, _next) => {
   res.status(status).json({ success: false, message })
 }
 app.use(errors)
+
+// Vercel imports the app. Only the standalone server opens a listener.
+export default app
