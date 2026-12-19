@@ -5,7 +5,12 @@ import { z } from 'zod'
 import { login, signup, email, password } from '@jain/core/validation'
 import { authClient, db } from '../../config/supabase.js'
 import { Problem, route } from '../../utils/http.js'
-import { access, refresh, clear, establish } from './service.js'
+import {
+  cookieNames,
+  clear,
+  establish,
+  sessionContext,
+} from './service.js'
 export const auth = Router()
 auth.use(
   rateLimit({
@@ -18,7 +23,7 @@ auth.post(
   '/login',
   route(async (req, res) => {
     const { data } = await authClient().auth.signInWithPassword(login.parse(req.body))
-    return establish(res, data.session)
+    return establish(res, data.session, sessionContext(req.headers.origin))
   }),
 )
 auth.post(
@@ -33,20 +38,24 @@ auth.post(
 auth.post(
   '/refresh',
   route(async (req, res) => {
-    const token = parseCookie(req.headers.cookie ?? '')[refresh]
+    const context = sessionContext(req.headers.origin)
+    const names = cookieNames(context)
+    const token = parseCookie(req.headers.cookie ?? '')[names.refresh]
     if (!token) throw new Problem(401, 'Please sign in.')
     const { data } = await authClient().auth.refreshSession({ refresh_token: token })
-    if (!data.session) clear(res)
-    return establish(res, data.session)
+    if (!data.session) clear(res, context)
+    return establish(res, data.session, context)
   }),
 )
 auth.post(
   '/logout',
   route(async (req, res) => {
+    const context = sessionContext(req.headers.origin)
+    const names = cookieNames(context)
     const cookies = parseCookie(req.headers.cookie ?? '')
-    clear(res)
-    let jwt = cookies[access]
-    const token = cookies[refresh]
+    clear(res, context)
+    let jwt = cookies[names.access]
+    const token = cookies[names.refresh]
     if (!jwt && token) {
       const { data } = await authClient().auth.refreshSession({ refresh_token: token })
       jwt = data.session?.access_token
@@ -83,6 +92,6 @@ auth.post(
       if (result.error)
         throw new Problem(400, 'Password change failed. Request a new recovery link.')
     }
-    return establish(res, data.session)
+    return establish(res, data.session, sessionContext(req.headers.origin))
   }),
 )

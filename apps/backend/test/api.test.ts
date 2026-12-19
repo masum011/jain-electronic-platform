@@ -4,12 +4,29 @@ import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import { app } from '../src/app.js'
 import { env } from '../src/config/env.js'
+import { cookieNames, sessionContext } from '../src/modules/auth/service.js'
+test('admin and storefront use separate session cookies', () => {
+  assert.equal(sessionContext(env.WEB_ORIGIN), 'web')
+  assert.equal(sessionContext(env.ADMIN_ORIGIN), 'admin')
+  assert.notEqual(cookieNames('web').access, cookieNames('admin').access)
+  assert.notEqual(cookieNames('web').refresh, cookieNames('admin').refresh)
+})
 test('anonymous access, origin guard and registration schema', async () => {
   const server = app.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/api/v1'
   try {
     assert.equal((await fetch(base + '/health')).status, 200)
+    const preflight = await fetch(base + '/auth/signup', {
+      method: 'OPTIONS',
+      headers: {
+        origin: env.WEB_ORIGIN,
+        'access-control-request-method': 'POST',
+      },
+    })
+    assert.equal(preflight.status, 204)
+    assert.equal(preflight.headers.get('access-control-allow-origin'), env.WEB_ORIGIN)
+    assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true')
     for (const path of ['/admin/users', '/addresses'])
       assert.equal((await fetch(base + path)).status, 401)
     for (const [origin, status] of [

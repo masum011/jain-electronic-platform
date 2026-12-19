@@ -33,7 +33,14 @@ const schema = z.object({
 const defaults = production && (!hosted || process.env.VERCEL_ENV === 'production')
   ? { WEB_ORIGIN: productionOrigins.web, ADMIN_ORIGIN: productionOrigins.admin }
   : {}
-const result = schema.safeParse({ ...defaults, ...process.env })
+const localOrigins =
+  production
+    ? {}
+    : {
+        WEB_ORIGIN: 'http://localhost:3000',
+        ADMIN_ORIGIN: 'http://localhost:5173',
+      }
+const result = schema.safeParse({ ...defaults, ...process.env, ...localOrigins })
 if (!result.success)
   throw Error(
     'Invalid environment keys ' + result.error.issues.map((i) => i.path.join('.')).join(', '),

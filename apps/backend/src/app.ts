@@ -1,5 +1,4 @@
 import express from 'express'
-import cors from 'cors'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
 import { ZodError } from 'zod'
@@ -23,6 +22,31 @@ export const app = express()
 app.disable('x-powered-by')
 if (env.TRUST_PROXY_HOPS) app.set('trust proxy', env.TRUST_PROXY_HOPS)
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }))
+const allowedOrigins = new Set(
+  env.NODE_ENV === 'development'
+    ? ['http://localhost:3000', 'http://localhost:5173']
+    : [env.WEB_ORIGIN, env.ADMIN_ORIGIN],
+)
+app.use(
+  (req, res, next) => {
+    const origin = req.headers.origin
+    if (origin && allowedOrigins.has(origin)) {
+      res.set('Access-Control-Allow-Origin', origin)
+      res.set('Access-Control-Allow-Credentials', 'true')
+      res.set('Vary', 'Origin')
+    }
+    if (req.method === 'OPTIONS') {
+      res.set('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE')
+      res.set(
+        'Access-Control-Allow-Headers',
+        req.headers['access-control-request-headers']?.toString() || 'Content-Type',
+      )
+      res.status(204).end()
+      return
+    }
+    next()
+  },
+)
 app.use((req, res, next) => {
   const start = performance.now()
   res.set('Cache-Control', 'private, no-store')
@@ -38,12 +62,11 @@ app.use((req, res, next) => {
   )
   if (
     !['HEAD', 'GET', 'OPTIONS'].includes(req.method) &&
-    ![env.WEB_ORIGIN, env.ADMIN_ORIGIN].includes(req.headers.origin ?? '')
+    !allowedOrigins.has(req.headers.origin ?? '')
   )
     throw new Problem(403, 'Untrusted origin.')
   next()
 })
-app.use(cors({ origin: [env.WEB_ORIGIN, env.ADMIN_ORIGIN], credentials: true }))
 app.use(
   rateLimit({
     windowMs: 60000,
